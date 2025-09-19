@@ -28,6 +28,7 @@ import {
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import GuideFloatingButton from '../components/common/GuideFloatingButton';
 import './HomePage.css';
 
 const HomePage = () => {
@@ -36,6 +37,7 @@ const HomePage = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { user } = useAuth();
   const [isVisible, setIsVisible] = useState(false);
+  const [videoError, setVideoError] = useState(false);
   const isAdmin = user?.role === 'admin';
 
   // Simple fade-in animation on mount
@@ -112,7 +114,7 @@ const HomePage = () => {
     <Box className={`home-page ${isVisible ? 'visible' : ''}`}>
       {/* Hero Section with Full Background Video */}
       <Box
-        className="hero-section-video"
+        className="hero-section-video dashboard-header"
         sx={{
           color: 'white',
           position: 'relative',
@@ -122,7 +124,6 @@ const HomePage = () => {
           alignItems: 'center'
         }}
       >
-        {/* Full Background Video */}
         {/* Full Background Video */}
         <video
           className="hero-background-video"
@@ -137,12 +138,40 @@ const HomePage = () => {
             width: '100%',
             height: '100%',
             objectFit: 'cover',
-            zIndex: -1
+            zIndex: 1
+          }}
+          onError={(e) => {
+            console.log('Video failed to load, using fallback background');
+            setVideoError(true);
+          }}
+          onLoadStart={() => {
+            console.log('Video loading started');
+          }}
+          onCanPlay={() => {
+            console.log('Video can play');
+            setVideoError(false);
           }}
         >
           <source src="/mixkit-students-walking-in-a-university-4519-hd-ready.mp4" type="video/mp4" />
+          <source src="https://sample-videos.com/zip/10/mp4/SampleVideo_1280x720_1mb.mp4" type="video/mp4" />
           Your browser does not support the video tag.
         </video>
+        
+        {/* Fallback Background Gradient */}
+        {videoError && (
+          <Box
+            sx={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              zIndex: 0
+            }}
+            className="fallback-background"
+          />
+        )}
 
         {/* Light Overlay for Text Readability */}
         <Box
@@ -153,14 +182,14 @@ const HomePage = () => {
             right: 0,
             bottom: 0,
             background: 'rgba(0,0,0,0.2)',
-            zIndex: 0
+            zIndex: 2
           }}
         />
 
-        <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 1 }}>
+        <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 3 }}>
           <Grid container spacing={4} alignItems="center">
             <Grid item xs={12} md={6}>
-              <Box sx={{ position: 'relative', zIndex: 2 }}>
+              <Box sx={{ position: 'relative', zIndex: 4 }}>
                 <Chip
                   label="Système de Gestion"
                   sx={{
@@ -214,7 +243,7 @@ const HomePage = () => {
                     </Avatar>
                     <Box>
                       <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                        Bienvenue, {user.name} !
+                        Bienvenue, {user?.nom || 'Utilisateur'} !
                       </Typography>
                       <Typography variant="body2" sx={{ opacity: 0.8 }}>
                         {isAdmin ? 'Administrateur' : 'Utilisateur'}
@@ -339,7 +368,7 @@ const HomePage = () => {
       </Box>
 
       {/* Features Section */}
-      <Box className="features-section" sx={{ py: 10, background: '#f8f9fa' }}>
+      <Box className="features-section features-grid" sx={{ py: 10, background: '#f8f9fa' }}>
         <Container maxWidth="lg">
           <Box sx={{ textAlign: 'center', mb: 8 }}>
             <Typography
@@ -763,6 +792,26 @@ const HomePage = () => {
           </Box>
         </Container>
       </Box>
+
+      {/* Interactive Guide Components */}
+      <GuideFloatingButton 
+        currentPage="home"
+        userRole={user?.role}
+        hasNotifications={true}
+        onStepComplete={(step) => {
+          console.log('Guide step completed:', step);
+          
+          // Handle navigation from guide
+          if (step && step.action === 'navigate') {
+            // Navigate to the specified page
+            if (step.page === 'calendar') {
+              navigate('/emploi-du-temps');
+            } else if (step.page === 'rooms') {
+              navigate('/gestion-salles');
+            }
+          }
+        }}
+      />
     </Box>
   );
 };

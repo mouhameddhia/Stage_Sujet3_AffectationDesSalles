@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { profileSchema } from '../../utils/validation';
 import { useAuth } from '../../context/AuthContext';
-import api from '../../utils/api';
+import { authApi } from '../../utils/api';
 import LoadingSpinner from '../common/LoadingSpinner';
 import ErrorMessage from '../common/ErrorMessage';
 import './UserProfile.css';
@@ -65,7 +65,7 @@ const UserProfile = ({ isOpen, onClose }) => {
         updateData.motDePasse = data.motDePasse;
       }
 
-      const response = await api.put(`/api/users/${user.idUser}`, updateData);
+      const response = await authApi.put(`/api/users/${user.idUser}`, updateData);
       
       if (response.data) {
         setSuccess('Profil mis à jour avec succès !');

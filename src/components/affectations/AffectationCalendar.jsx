@@ -85,10 +85,15 @@ const AffectationCalendar = ({ preSelectedRoom }) => {
       const uniqueAffectations = affectationsData.filter((aff, index, self) => 
         index === self.findIndex(a => a.idaffectation === aff.idaffectation)
       );
+
+      // Ne garder que les affectations approuvées pour l'affichage du calendrier
+      const approvedAffectations = uniqueAffectations.filter(aff => 
+        (aff.status || aff.statut) === 'approved'
+      );
       
       console.log('🔍 Affectations après déduplication:', uniqueAffectations);
       
-      const transformedEvents = uniqueAffectations.map(aff => ({
+      const transformedEvents = approvedAffectations.map(aff => ({
         id: aff.idaffectation,
         title: `${aff.typeactivite} - ${aff.nomSalle}`,
         start: new Date(`${aff.date}T${aff.heuredebut}`),
@@ -169,71 +174,22 @@ const AffectationCalendar = ({ preSelectedRoom }) => {
   };
 
   const reloadData = async () => {
-    console.log('🔄 ReloadData appelé manuellement');
     await loadData();
   };
 
-  // Fonction de debug pour vérifier l'état des événements
-  const debugEvents = () => {
-    console.log('🔍 Debug des événements du calendrier:');
-    console.log('📊 Nombre total d\'événements:', events.length);
-    console.log('🎯 Événements uniques par ID:', events.map(e => ({ id: e.id, title: e.title, date: e.start.toISOString().split('T')[0] })));
-    
-    // Vérifier les doublons
-    const ids = events.map(e => e.id);
-    const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
-    if (duplicates.length > 0) {
-      console.warn('⚠️ Doublons détectés:', duplicates);
-    } else {
-      console.log('✅ Aucun doublon détecté');
-    }
-    
-         // Debug spécifique pour les vues semaine et jour
-     if (currentView === 'week' || currentView === 'day') {
-       console.log('🔍 Debug spécifique pour la vue:', currentView);
-       const today = new Date();
-       const todayStr = today.toISOString().split('T')[0];
-       
-       // Vérifier les événements d'aujourd'hui
-       const todayEvents = getEventsForDate(today);
-       console.log('📅 Événements d\'aujourd\'hui:', todayEvents);
-       
-       // Vérifier les créneaux horaires
-       console.log('🕐 Analyse des créneaux horaires:');
-       for (let hour = 7; hour <= 22; hour++) {
-         const hourEvents = getEventsForTimeSlot(today, hour);
-         if (hourEvents.length > 0) {
-           console.log(`  ${hour.toString().padStart(2, '0')}:00 - ${hourEvents.length} événements:`, hourEvents.map(e => ({ id: e.id, title: e.title, start: e.start.getHours(), end: e.end.getHours() })));
-         }
-       }
-       
-       // Vérifier qu'il n'y a pas de répétitions
-       const allHourEvents = [];
-       for (let hour = 7; hour <= 22; hour++) {
-         const hourEvents = getEventsForTimeSlot(today, hour);
-         allHourEvents.push(...hourEvents);
-       }
-       
-       const eventIds = allHourEvents.map(e => e.id);
-       const duplicates = eventIds.filter((id, index) => eventIds.indexOf(id) !== index);
-       
-       if (duplicates.length > 0) {
-         console.warn('⚠️ Répétitions détectées dans les créneaux horaires:', duplicates);
-       } else {
-         console.log('✅ Aucune répétition détectée dans les créneaux horaires');
-       }
-     }
-  };
 
   const getEventColor = (typeActivite) => {
     const colors = {
-      'Cours': '#2196F3',
-      'Réunion': '#FF9800',
-      'Examen': '#F44336',
-      'TP': '#4CAF50',
-      'Conférence': '#9C27B0',
-      'Atelier': '#795548',
-      'Séminaire': '#607D8B'
+      'Réunion': '#4CAF50',
+      'Hackathon': '#E91E63',
+      'Soutenance': '#FF5722',
+      'Projet': '#9C27B0',
+      'Présentation': '#2196F3',
+      'Workshop': '#FF9800',
+      'Conférence': '#795548',
+      'Débat': '#607D8B',
+      'Formation': '#00BCD4',
+      'Événement': '#FFC107'
     };
     
     for (const [key, color] of Object.entries(colors)) {

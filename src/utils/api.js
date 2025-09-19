@@ -1,43 +1,48 @@
 import axios from 'axios';
 
-// Configuration de base d'Axios
-const API_BASE_URL = 'http://localhost:8080';
+// Microservices base URLs
+const AUTH_SERVICE_BASE_URL = 'http://localhost:8081'; // /api/auth, /api/users, etc.
+const ROOMS_SERVICE_BASE_URL = 'http://localhost:8082'; // /api/salles, /api/blocs, /api/etages, etc.
+const AFFECTATIONS_SERVICE_BASE_URL = 'http://localhost:8085'; // /api/affectations
 
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+// Factory to create a configured Axios instance with JWT + 401 handling
+const createApiClient = (baseURL) => {
+  const instance = axios.create({
+    baseURL,
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  });
 
-// Intercepteur pour ajouter automatiquement le token aux requêtes
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+  instance.interceptors.request.use(
+    (config) => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      return config;
+    },
+    (error) => Promise.reject(error)
+  );
+
+  instance.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      if (error.response && error.response.status === 401) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/login';
+      }
+      return Promise.reject(error);
     }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
+  );
 
-// Intercepteur pour gérer les réponses et les erreurs
-api.interceptors.response.use(
-  (response) => {
-    return response;
-  },
-  (error) => {
-    // Si l'erreur est 401 (non autorisé), déconnecter l'utilisateur
-    if (error.response && error.response.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
-    }
-    return Promise.reject(error);
-  }
-);
+  return instance;
+};
 
-export default api; 
+// Export distinct API clients per microservice
+export const authApi = createApiClient(AUTH_SERVICE_BASE_URL);
+export const roomsApi = createApiClient(ROOMS_SERVICE_BASE_URL);
+export const affectationsApi = createApiClient(AFFECTATIONS_SERVICE_BASE_URL);
+
+// No default export on purpose to ensure explicit usage of the right microservice

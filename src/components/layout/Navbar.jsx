@@ -13,7 +13,8 @@ import {
   useMediaQuery,
   Divider,
   ListItemIcon,
-  ListItemText
+  ListItemText,
+  Paper
 } from '@mui/material';
 import {
   Menu as MenuIcon,
@@ -25,7 +26,8 @@ import {
   Edit as EditIcon,
   Logout as LogoutIcon,
   MeetingRoom as MeetingRoomIcon,
-  SmartToy as SmartToyIcon
+  SmartToy as SmartToyIcon,
+  Schedule as ScheduleIcon
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -33,6 +35,7 @@ import { useAuth } from '../../context/AuthContext';
 const Navbar = () => {
   const [mobileMenuAnchor, setMobileMenuAnchor] = useState(null);
   const [userMenuAnchor, setUserMenuAnchor] = useState(null);
+  
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
@@ -49,15 +52,9 @@ const Navbar = () => {
       alwaysVisible: true
     },
     {
-      text: 'Gestion des affectations',
-      path: '/affectations',
-      icon: <CalendarIcon />,
-      alwaysVisible: true
-    },
-    {
-      text: '🤖 Recommandations IA',
-      path: '/smart-recommendations',
-      icon: <SmartToyIcon />,
+      text: 'Emploi du Temps',
+      path: '/emploi-du-temps',
+      icon: <ScheduleIcon />,
       alwaysVisible: true
     },
     {
@@ -96,6 +93,7 @@ const Navbar = () => {
   const handleNavigation = (path) => {
     navigate(path);
     setMobileMenuAnchor(null);
+    
   };
 
   const handleMobileMenuOpen = (event) => {
@@ -113,6 +111,8 @@ const Navbar = () => {
   const handleUserMenuClose = () => {
     setUserMenuAnchor(null);
   };
+
+  
 
   const handleProfileAction = (action) => {
     handleUserMenuClose();
@@ -132,6 +132,41 @@ const Navbar = () => {
     }
   };
 
+  const renderNavigationButton = (item) => {
+    return (
+      <Button
+        key={item.text}
+        onClick={() => handleNavigation(item.path)}
+        startIcon={item.icon}
+        size="small"
+        sx={{
+          color: 'white',
+          textTransform: 'none',
+          fontWeight: isActiveRoute(item.path) ? 600 : 400,
+          fontSize: '0.85rem',
+          backgroundColor: isActiveRoute(item.path) 
+            ? 'rgba(255, 255, 255, 0.15)' 
+            : 'transparent',
+          borderRadius: 1.5,
+          px: 2,
+          py: 0.5,
+          minWidth: 'auto',
+          '&:hover': {
+            backgroundColor: isActiveRoute(item.path)
+              ? 'rgba(255, 255, 255, 0.2)'
+              : 'rgba(255, 255, 255, 0.1)',
+          },
+          transition: 'all 0.2s ease-in-out',
+          border: isActiveRoute(item.path) 
+            ? '1px solid rgba(255, 255, 255, 0.3)' 
+            : '1px solid transparent'
+        }}
+      >
+        {item.text}
+      </Button>
+    );
+  };
+
   return (
     <AppBar 
       position="fixed" 
@@ -141,55 +176,28 @@ const Navbar = () => {
         boxShadow: '0 2px 20px rgba(0, 0, 0, 0.1)'
       }}
     >
-      <Toolbar sx={{ minHeight: 70 }}>
+      <Toolbar sx={{ minHeight: 60, px: 2 }}>
         {/* Logo/Title - Left Side */}
-        <Box sx={{ display: 'flex', alignItems: 'center', mr: 4 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', mr: 3, minWidth: 'fit-content' }}>
           <Typography 
-            variant="h5" 
+            variant="h6" 
             component="div" 
             sx={{ 
               fontWeight: 700, 
               color: 'white',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              fontSize: '1.1rem'
             }}
             onClick={() => navigate('/')}
           >
-            📅 Salles
+            📅 Affectation des Salles
           </Typography>
         </Box>
 
         {/* Navigation Links - Center (Desktop) */}
         {!isMobile && (
-          <Box sx={{ flexGrow: 1, display: 'flex', justifyContent: 'center', gap: 1 }}>
-            {filteredNavigationItems.map((item) => (
-              <Button
-                key={item.text}
-                onClick={() => handleNavigation(item.path)}
-                startIcon={item.icon}
-                sx={{
-                  color: 'white',
-                  textTransform: 'none',
-                  fontWeight: isActiveRoute(item.path) ? 600 : 400,
-                  backgroundColor: isActiveRoute(item.path) 
-                    ? 'rgba(255, 255, 255, 0.15)' 
-                    : 'transparent',
-                  borderRadius: 2,
-                  px: 3,
-                  py: 1,
-                  '&:hover': {
-                    backgroundColor: isActiveRoute(item.path)
-                      ? 'rgba(255, 255, 255, 0.2)'
-                      : 'rgba(255, 255, 255, 0.1)',
-                  },
-                  transition: 'all 0.2s ease-in-out',
-                  border: isActiveRoute(item.path) 
-                    ? '1px solid rgba(255, 255, 255, 0.3)' 
-                    : '1px solid transparent'
-                }}
-              >
-                {item.text}
-              </Button>
-            ))}
+          <Box sx={{ flexGrow: 1, display: 'flex', justifyContent: 'center', gap: 0.5 }}>
+            {filteredNavigationItems.map(renderNavigationButton)}
           </Box>
         )}
 
@@ -199,6 +207,7 @@ const Navbar = () => {
             <IconButton
               color="inherit"
               onClick={handleMobileMenuOpen}
+              size="small"
               sx={{ 
                 backgroundColor: 'rgba(255, 255, 255, 0.1)',
                 '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.2)' }
@@ -210,12 +219,12 @@ const Navbar = () => {
         )}
 
         {/* User Section - Right Side */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 'fit-content' }}>
           <Box sx={{ textAlign: 'right', display: { xs: 'none', sm: 'block' } }}>
-            <Typography variant="body2" sx={{ color: 'white', fontWeight: 500 }}>
-              {user?.name || 'Utilisateur'}
+            <Typography variant="body2" sx={{ color: 'white', fontWeight: 500, fontSize: '0.85rem' }}>
+              {user?.nom || 'Utilisateur'}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.8)' }}>
+            <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: '0.75rem' }}>
               {isAdmin ? 'Administrateur' : 'Utilisateur'}
             </Typography>
           </Box>
@@ -223,21 +232,24 @@ const Navbar = () => {
           <Avatar
             onClick={handleUserMenuOpen}
             sx={{
-              width: 40,
-              height: 40,
+              width: 35,
+              height: 35,
               cursor: 'pointer',
               backgroundColor: 'rgba(255, 255, 255, 0.2)',
               border: '2px solid rgba(255, 255, 255, 0.3)',
+              fontSize: '0.9rem',
               '&:hover': {
                 backgroundColor: 'rgba(255, 255, 255, 0.3)',
                 border: '2px solid rgba(255, 255, 255, 0.5)'
               }
             }}
           >
-            {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+            {user?.nom?.charAt(0)?.toUpperCase() || 'U'}
           </Avatar>
         </Box>
       </Toolbar>
+
+      
 
       {/* Mobile Navigation Menu */}
       <Menu
@@ -311,7 +323,7 @@ const Navbar = () => {
       >
         <Box sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-            {user?.name || 'Utilisateur'}
+            {user?.nom || 'Utilisateur'}
           </Typography>
           <Typography variant="caption" color="text.secondary">
             {user?.email || 'email@example.com'}

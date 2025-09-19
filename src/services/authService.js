@@ -1,11 +1,11 @@
-import api from '../utils/api';
+import { authApi } from '../utils/api';
 import { isTokenValid } from '../utils/validation';
 
 class AuthService {
   // Connexion
   async login(email, motDePasse) {
     try {
-      const response = await api.post('/api/auth/login', {
+      const response = await authApi.post('/api/auth/login', {
         email,
         motDePasse,
       });
@@ -25,7 +25,7 @@ class AuthService {
   // Inscription
   async signup(nom, email, motDePasse, role = 'user') {
     try {
-      const response = await api.post('/api/auth/signup', {
+      const response = await authApi.post('/api/auth/signup', {
         nom,
         email,
         motDePasse,
@@ -79,7 +79,7 @@ class AuthService {
   // Tester l'authentification avec le backend
   async testAuth() {
     try {
-      const response = await api.get('/api/auth/test');
+      const response = await authApi.get('/api/auth/test');
       return response.data;
     } catch (error) {
       throw error;

@@ -22,7 +22,11 @@ import {
   Tooltip,
   Card,
   CardContent,
-  Grid
+  Grid,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  Select
 } from '@mui/material';
 import {
   CheckCircle as ApproveIcon,
@@ -34,7 +38,8 @@ import {
   Event as EventIcon
 } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
-import affectationService from '../../services/affectationService';
+import { affectationsService } from '../../services/sallesAffectationService';
+import { sallesService } from '../../services/sallesAffectationService';
 import './AdminApprovalDashboard.css';
 
 const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
@@ -48,13 +53,20 @@ const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
     affectationId: null,
     rejectionReason: ''
   });
+  const [approveDialog, setApproveDialog] = useState({
+    open: false,
+    affectationId: null,
+    assignedSalleId: '',
+    notes: ''
+  });
+  const [availableSalles, setAvailableSalles] = useState([]);
 
   // Load pending affectations
   const loadPendingAffectations = async () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await affectationService.getPendingAffectations();
+      const data = await affectationsService.getPendingAffectations();
       setPendingAffectations(data);
       setSuccess(`Chargé ${data.length} affectations en attente`);
     } catch (err) {
@@ -73,10 +85,11 @@ const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
   const handleApprove = async (affectationId) => {
     try {
       console.log('🔄 Approbation de l\'affectation:', affectationId);
-      console.log('👤 Approbateur:', user?.id);
+      console.log('👤 User object:', user);
+      console.log('👤 Approbateur ID:', user?.idUser || user?.id || 'admin');
       
-      const result = await affectationService.approveAffectation(affectationId, {
-        approverId: user?.id
+      const result = await affectationsService.approveAffectation(affectationId, {
+        approverId: user?.idUser || user?.id || 'admin'
       });
       
       console.log('✅ Résultat de l\'approbation:', result);
@@ -99,6 +112,45 @@ const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
     }
   };
 
+  // Approve with details (room selection)
+  const openApproveDialog = async (affectationId) => {
+    try {
+      setApproveDialog(prev => ({ ...prev, open: true, affectationId }));
+      // Load rooms
+      const salles = await sallesService.getAll();
+      setAvailableSalles(salles);
+    } catch (e) {
+      console.error('Erreur chargement salles:', e);
+      setError('Erreur lors du chargement des salles');
+    }
+  };
+
+  const closeApproveDialog = () => {
+    setApproveDialog({ open: false, affectationId: null, assignedSalleId: '', notes: '' });
+  };
+
+  const submitApproveWithDetails = async () => {
+    try {
+      const { affectationId, assignedSalleId, notes } = approveDialog;
+      if (!affectationId) return;
+      const payload = {};
+      if (assignedSalleId) payload.assignedSalleId = Number(assignedSalleId);
+      if (notes) payload.notes = notes;
+      const result = await affectationsService.approveAffectationWithDetails(affectationId, payload);
+      setSuccess('Affectation approuvée avec succès');
+      closeApproveDialog();
+      loadPendingAffectations();
+      if (onAffectationStatusChanged) onAffectationStatusChanged();
+    } catch (err) {
+      console.error('Erreur approbation détaillée:', err);
+      if (err.response?.status === 409) {
+        setError(err.response?.data?.message || 'Conflit détecté: salle indisponible à cet horaire');
+      } else {
+        setError(err.message);
+      }
+    }
+  };
+
   // Handle rejection
   const handleReject = async () => {
     const { affectationId, rejectionReason } = rejectionDialog;
@@ -111,7 +163,7 @@ const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
       console.log('🔄 Rejet de l\'affectation:', affectationId);
       console.log('📝 Raison du rejet:', rejectionReason);
       
-      const result = await affectationService.rejectAffectation(affectationId, rejectionReason);
+      const result = await affectationsService.rejectAffectation(affectationId, rejectionReason);
       
       console.log('✅ Résultat du rejet:', result);
       setSuccess('Affectation rejetée avec succès');
@@ -146,7 +198,8 @@ const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
 
   // Get status color
   const getStatusColor = (status) => {
-    switch (status) {
+    const normalizedStatus = (status || '').toLowerCase();
+    switch (normalizedStatus) {
       case 'pending':
         return 'warning';
       case 'approved':
@@ -248,7 +301,7 @@ const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
                 <RoomIcon color="secondary" sx={{ fontSize: 40, mr: 2 }} />
                 <Box>
                   <Typography variant="h4" component="div">
-                    {new Set(pendingAffectations.map(a => a.idSalle)).size}
+                    {new Set(pendingAffectations.map(a => a.salle?.id || a.idSalle).filter(Boolean)).size}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
                     Salles concernées
@@ -303,16 +356,16 @@ const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
                 </TableRow>
               ) : (
                 pendingAffectations.map((affectation) => (
-                  <TableRow key={affectation.idaffectation} className="affectation-row">
+                  <TableRow key={affectation.id || affectation.idaffectation} className="affectation-row">
                     <TableCell>
                       <Box display="flex" alignItems="center">
                         <PersonIcon sx={{ mr: 1, color: 'primary.main' }} />
                         <Box>
                           <Typography variant="body2" fontWeight="bold">
-                            {affectation.requesterName || 'Utilisateur'}
+                            {affectation.requesterName || affectation.user?.nom || 'Utilisateur'}
                           </Typography>
                           <Typography variant="caption" color="text.secondary">
-                            {affectation.requesterEmail}
+                            {affectation.requesterEmail || affectation.user?.email || 'Email non disponible'}
                           </Typography>
                         </Box>
                       </Box>
@@ -322,17 +375,17 @@ const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
                         <RoomIcon sx={{ mr: 1, color: 'secondary.main' }} />
                         <Box>
                           <Typography variant="body2" fontWeight="bold">
-                            {affectation.nomSalle}
+                            {affectation.salle?.nom || affectation.nomSalle || 'Salle non assignée'}
                           </Typography>
                           <Typography variant="caption" color="text.secondary">
-                            Capacité: {affectation.capaciteSalle}
+                            Capacité: {affectation.salle?.capacite || affectation.capaciteSalle || 'N/A'}
                           </Typography>
                         </Box>
                       </Box>
                     </TableCell>
                     <TableCell>
                       <Chip
-                        label={affectation.typeactivite}
+                        label={affectation.typeAffectation || affectation.typeactivite || 'Activité'}
                         size="small"
                         color="primary"
                         variant="outlined"
@@ -343,10 +396,13 @@ const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
                         <EventIcon sx={{ mr: 1, color: 'info.main' }} />
                         <Box>
                           <Typography variant="body2">
-                            {formatDateTime(affectation.date, affectation.heuredebut)}
+                            {affectation.horaire?.heureDebut ? 
+                              formatDateTime(affectation.date, affectation.horaire.heureDebut) :
+                              affectation.date || 'Date non définie'
+                            }
                           </Typography>
                           <Typography variant="caption" color="text.secondary">
-                            Fin: {affectation.heurefin}
+                            Fin: {affectation.horaire?.heureFin || affectation.heurefin || 'N/A'}
                           </Typography>
                         </Box>
                       </Box>
@@ -358,26 +414,35 @@ const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
                     </TableCell>
                     <TableCell>
                       <Chip
-                        label={affectation.status || 'pending'}
+                        label={(affectation.status || 'pending').toLowerCase()}
                         color={getStatusColor(affectation.status)}
                         size="small"
                       />
                     </TableCell>
                     <TableCell>
                       <Box display="flex" gap={1}>
-                        <Tooltip title="Approuver">
+                        <Tooltip title="Approuver (auto)">
                           <IconButton
                             color="success"
-                            onClick={() => handleApprove(affectation.idaffectation)}
+                            onClick={() => handleApprove(affectation.id || affectation.idaffectation)}
                             size="small"
                           >
                             <ApproveIcon />
                           </IconButton>
                         </Tooltip>
+                        <Tooltip title="Approuver et choisir une salle">
+                          <IconButton
+                            color="primary"
+                            onClick={() => openApproveDialog(affectation.id || affectation.idaffectation)}
+                            size="small"
+                          >
+                            <RoomIcon />
+                          </IconButton>
+                        </Tooltip>
                         <Tooltip title="Rejeter">
                           <IconButton
                             color="error"
-                            onClick={() => openRejectionDialog(affectation.idaffectation)}
+                            onClick={() => openRejectionDialog(affectation.id || affectation.idaffectation)}
                             size="small"
                           >
                             <RejectIcon />
@@ -421,6 +486,45 @@ const AdminApprovalDashboard = ({ onAffectationStatusChanged }) => {
           <Button onClick={handleReject} color="error" variant="contained">
             Rejeter
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Approve with details Dialog */}
+      <Dialog open={approveDialog.open} onClose={closeApproveDialog} maxWidth="sm" fullWidth>
+        <DialogTitle>Approuver l'affectation et choisir une salle</DialogTitle>
+        <DialogContent>
+          <Box sx={{ mt: 1 }}>
+            <FormControl fullWidth size="small" sx={{ mb: 2 }}>
+              <InputLabel id="approve-salle-label">Salle</InputLabel>
+              <Select
+                labelId="approve-salle-label"
+                label="Salle"
+                value={approveDialog.assignedSalleId}
+                onChange={(e) => setApproveDialog(prev => ({ ...prev, assignedSalleId: e.target.value }))}
+              >
+                <MenuItem value=""><em>Aucune (laisser sans salle)</em></MenuItem>
+                {availableSalles.map((salle) => (
+                  <MenuItem key={salle.id || salle.idSalle} value={salle.id || salle.idSalle}>
+                    {(salle.nom || salle.nomSalle) + (salle.capacite ? ` (cap. ${salle.capacite})` : '')}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+
+            <TextField
+              fullWidth
+              label="Notes"
+              size="small"
+              multiline
+              rows={3}
+              value={approveDialog.notes}
+              onChange={(e) => setApproveDialog(prev => ({ ...prev, notes: e.target.value }))}
+            />
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeApproveDialog}>Annuler</Button>
+          <Button onClick={submitApproveWithDetails} variant="contained">Approuver</Button>
         </DialogActions>
       </Dialog>
     </Box>

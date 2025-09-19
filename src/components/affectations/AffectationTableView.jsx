@@ -193,6 +193,9 @@ const AffectationTableView = ({ affectations = [], salles = [], blocs = [], etag
     
     
     const found = affectations.find(aff => {
+      // Afficher uniquement les affectations approuvées
+      const status = aff.status || aff.statut;
+      if (status !== 'approved') return false;
       // Utiliser les mêmes noms de champs que le calendrier
       const affDate = aff.date;
       const affHeureDebut = aff.heuredebut; // Comme dans le calendrier

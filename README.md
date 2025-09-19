@@ -198,9 +198,7 @@ Pour toute question ou problème :
 - Consulter la documentation technique
 - Contacter l'équipe de développement
 
-## 📄 Licence
 
-Ce projet est sous licence MIT. Voir le fichier LICENSE pour plus de détails.
 
 ---
 

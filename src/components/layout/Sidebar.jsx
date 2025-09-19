@@ -20,7 +20,14 @@ import {
   CalendarMonth as CalendarIcon,
   AdminPanelSettings as AdminIcon,
   Person as UserIcon,
-  Menu as MenuIcon
+  Menu as MenuIcon,
+  Group as GroupIcon,
+  Book as BookIcon,
+  Schedule as ScheduleIcon,
+  Assignment as AssignmentIcon,
+  AutoAwesome as AutoAwesomeIcon,
+  Analytics as AnalyticsIcon,
+  School as SchoolIcon
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -49,6 +56,60 @@ const Sidebar = ({ children }) => {
       icon: <CalendarIcon />,
       path: '/affectations',
       alwaysVisible: true
+    },
+    {
+      text: 'Emploi du Temps Hebdomadaire',
+      icon: <ScheduleIcon />,
+      path: '/emploi-du-temps',
+      alwaysVisible: true
+    },
+    {
+      text: 'Gestion Salles',
+      icon: <AdminIcon />,
+      path: '/gestion-salles',
+      adminOnly: true,
+      children: [
+        {
+          text: 'Classes',
+          path: '/classes',
+          icon: <GroupIcon />
+        },
+        {
+          text: 'Matières',
+          path: '/matieres',
+          icon: <BookIcon />
+        },
+        {
+          text: 'Horaires',
+          path: '/horaires',
+          icon: <ScheduleIcon />
+        },
+        {
+          text: 'Affectations',
+          path: '/affectations-salles',
+          icon: <AssignmentIcon />
+        },
+        {
+          text: 'Optimisation IA',
+          path: '/optimisation',
+          icon: <AutoAwesomeIcon />
+        },
+        {
+          text: 'Statistiques',
+          path: '/statistiques',
+          icon: <AnalyticsIcon />
+        },
+        {
+          text: 'Gestion des Entités',
+          path: '/gestion-entites',
+          icon: <BookIcon />
+        },
+        {
+          text: 'Classes & Matières',
+          path: '/gestion-classes-matieres',
+          icon: <SchoolIcon />
+        }
+      ]
     },
     {
       text: 'Approbations',
@@ -112,42 +173,88 @@ const Sidebar = ({ children }) => {
       {/* Navigation Menu */}
       <List sx={{ pt: 2 }}>
         {filteredMenuItems.map((item) => (
-          <ListItem key={item.text} disablePadding sx={{ mb: 1 }}>
-            <ListItemButton
-              onClick={() => handleNavigation(item.path)}
-              sx={{
-                mx: 2,
-                borderRadius: 2,
-                backgroundColor: isActiveRoute(item.path) 
-                  ? 'rgba(102, 126, 234, 0.1)' 
-                  : 'transparent',
-                color: isActiveRoute(item.path) 
-                  ? theme.palette.primary.main 
-                  : theme.palette.text.primary,
-                '&:hover': {
-                  backgroundColor: isActiveRoute(item.path)
-                    ? 'rgba(102, 126, 234, 0.15)'
-                    : 'rgba(0, 0, 0, 0.04)',
-                },
-                transition: 'all 0.2s ease-in-out',
-                '& .MuiListItemIcon-root': {
+          <React.Fragment key={item.text}>
+            <ListItem disablePadding sx={{ mb: 1 }}>
+              <ListItemButton
+                onClick={() => handleNavigation(item.path)}
+                sx={{
+                  mx: 2,
+                  borderRadius: 2,
+                  backgroundColor: isActiveRoute(item.path) 
+                    ? 'rgba(102, 126, 234, 0.1)' 
+                    : 'transparent',
                   color: isActiveRoute(item.path) 
                     ? theme.palette.primary.main 
-                    : theme.palette.text.secondary,
-                }
-              }}
-            >
-              <ListItemIcon sx={{ minWidth: 40 }}>
-                {item.icon}
-              </ListItemIcon>
-              <ListItemText 
-                primary={item.text} 
-                primaryTypographyProps={{
-                  fontWeight: isActiveRoute(item.path) ? 600 : 400
+                    : theme.palette.text.primary,
+                  '&:hover': {
+                    backgroundColor: isActiveRoute(item.path)
+                      ? 'rgba(102, 126, 234, 0.15)'
+                      : 'rgba(0, 0, 0, 0.04)',
+                  },
+                  transition: 'all 0.2s ease-in-out',
+                  '& .MuiListItemIcon-root': {
+                    color: isActiveRoute(item.path) 
+                      ? theme.palette.primary.main 
+                      : theme.palette.text.secondary,
+                  }
                 }}
-              />
-            </ListItemButton>
-          </ListItem>
+              >
+                <ListItemIcon sx={{ minWidth: 40 }}>
+                  {item.icon}
+                </ListItemIcon>
+                <ListItemText 
+                  primary={item.text} 
+                  primaryTypographyProps={{
+                    fontWeight: isActiveRoute(item.path) ? 600 : 400
+                  }}
+                />
+              </ListItemButton>
+            </ListItem>
+            
+            {/* Submenu items */}
+            {item.children && isActiveRoute(item.path) && (
+              <List sx={{ pl: 4 }}>
+                {item.children.map((child) => (
+                  <ListItem key={child.text} disablePadding sx={{ mb: 0.5 }}>
+                    <ListItemButton
+                      onClick={() => handleNavigation(child.path)}
+                      sx={{
+                        borderRadius: 1,
+                        backgroundColor: isActiveRoute(child.path) 
+                          ? 'rgba(102, 126, 234, 0.08)' 
+                          : 'transparent',
+                        color: isActiveRoute(child.path) 
+                          ? theme.palette.primary.main 
+                          : theme.palette.text.secondary,
+                        '&:hover': {
+                          backgroundColor: isActiveRoute(child.path)
+                            ? 'rgba(102, 126, 234, 0.12)'
+                            : 'rgba(0, 0, 0, 0.02)',
+                        },
+                        transition: 'all 0.2s ease-in-out',
+                        '& .MuiListItemIcon-root': {
+                          color: isActiveRoute(child.path) 
+                            ? theme.palette.primary.main 
+                            : theme.palette.text.secondary,
+                        }
+                      }}
+                    >
+                      <ListItemIcon sx={{ minWidth: 32 }}>
+                        {child.icon}
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary={child.text} 
+                        primaryTypographyProps={{
+                          fontSize: '0.875rem',
+                          fontWeight: isActiveRoute(child.path) ? 600 : 400
+                        }}
+                      />
+                    </ListItemButton>
+                  </ListItem>
+                ))}
+              </List>
+            )}
+          </React.Fragment>
         ))}
       </List>
 

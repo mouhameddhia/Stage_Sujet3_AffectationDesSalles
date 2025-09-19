@@ -27,6 +27,7 @@
   overflow: auto;
   border-radius: 0 0 8px 8px;
   box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  position: relative; /* allow highlight overlay */
 }
 
 /* Styles pour les blocs et étages */

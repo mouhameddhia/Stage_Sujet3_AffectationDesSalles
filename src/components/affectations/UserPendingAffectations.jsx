@@ -17,7 +17,10 @@ import {
   TableRow,
   Button,
   IconButton,
-  Tooltip
+  Tooltip,
+  Tabs,
+  Tab,
+  Badge
 } from '@mui/material';
 import {
   Schedule as PendingIcon,
@@ -28,38 +31,61 @@ import {
   Event as EventIcon,
   Info as InfoIcon
 } from '@mui/icons-material';
-import affectationService from '../../services/affectationService';
+import { affectationsService } from '../../services/sallesAffectationService';
 import './UserPendingAffectations.css';
 
 const UserPendingAffectations = () => {
-  const [myPendingAffectations, setMyPendingAffectations] = useState([]);
+  const [myAffectations, setMyAffectations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const [activeTab, setActiveTab] = useState('pending'); // 'pending', 'approved', 'rejected'
 
-  // Load user's pending affectations
-  const loadMyPendingAffectations = async () => {
+  // Load user's all affectations (pending, approved, rejected)
+  const loadMyAffectations = async () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await affectationService.getMyPendingAffectations();
-      setMyPendingAffectations(data);
-      setSuccess(`Chargé ${data.length} de vos affectations`);
+      console.log('🔄 UserPendingAffectations: Loading all user affectations...');
+      
+      // Get all affectations for the user (pending, approved, rejected)
+      const data = await affectationsService.getMyAffectations();
+      console.log('✅ UserPendingAffectations: Received data:', data);
+      console.log('🔍 UserPendingAffectations: Data structure analysis:', {
+        totalItems: data.length,
+        firstItem: data[0] || null,
+        allStatuses: data.map(a => a.status),
+        allIds: data.map(a => a.id || a.idaffectation)
+      });
+      setMyAffectations(data);
+      
+      // Count by status
+      const pendingCount = data.filter(a => (a.status || '').toLowerCase() === 'pending').length;
+      const approvedCount = data.filter(a => (a.status || '').toLowerCase() === 'approved').length;
+      const rejectedCount = data.filter(a => (a.status || '').toLowerCase() === 'rejected').length;
+      
+      setSuccess(`Chargé ${data.length} demandes (${pendingCount} en attente, ${approvedCount} acceptées, ${rejectedCount} rejetées)`);
     } catch (err) {
-      console.error('Error loading my pending affectations:', err);
-      setError('Erreur lors du chargement de vos affectations');
+      console.error('❌ Error loading my affectations:', err);
+      setError('Erreur lors du chargement de vos demandes');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadMyPendingAffectations();
+    loadMyAffectations();
+    // Auto-refresh every 12 seconds so approvals/rejections appear without manual reload
+    const id = setInterval(() => {
+      loadMyAffectations();
+    }, 12000);
+    return () => clearInterval(id);
   }, []);
 
   // Get status color and icon
   const getStatusInfo = (status) => {
-    switch (status) {
+    const normalizedStatus = (status || '').toLowerCase();
+    switch (normalizedStatus) {
       case 'pending':
         return {
           color: 'warning',
@@ -89,6 +115,27 @@ const UserPendingAffectations = () => {
           description: 'Statut non défini'
         };
     }
+  };
+
+  // Filter affectations by status
+  const getFilteredAffectations = () => {
+    const norm = (s) => (s || '').toString().trim().toLowerCase();
+    return myAffectations.filter(affectation => {
+      const status = norm(affectation.status);
+      if (activeTab === 'pending') return status === 'pending';
+      if (activeTab === 'approved') return status === 'approved';
+      if (activeTab === 'rejected') return status === 'rejected';
+      return true;
+    });
+  };
+
+  // Get counts for each status
+  const getStatusCounts = () => {
+    const pendingCount = myAffectations.filter(a => (a.status || '').toLowerCase() === 'pending').length;
+    const approvedCount = myAffectations.filter(a => (a.status || '').toLowerCase() === 'approved').length;
+    const rejectedCount = myAffectations.filter(a => (a.status || '').toLowerCase() === 'rejected').length;
+    
+    return { pendingCount, approvedCount, rejectedCount };
   };
 
   // Format date and time
@@ -136,13 +183,13 @@ const UserPendingAffectations = () => {
                 📋 Mes Demandes d'Affectation
               </Typography>
               <Typography variant="body1" color="text.secondary">
-                Suivez l'état de vos demandes d'affectation de salles
+                Suivez l'état de vos demandes d'activités personnalisées
               </Typography>
             </Box>
             <Button
               variant="outlined"
               startIcon={<RefreshIcon />}
-              onClick={loadMyPendingAffectations}
+              onClick={loadMyAffectations}
               disabled={loading}
             >
               Actualiser
@@ -151,77 +198,51 @@ const UserPendingAffectations = () => {
         </CardContent>
       </Card>
 
-      {/* Statistics */}
-      <Grid container spacing={3} sx={{ mb: 3 }}>
-        <Grid item xs={12} md={3}>
-          <Card className="stat-card">
-            <CardContent>
-              <Box display="flex" alignItems="center">
-                <PendingIcon color="warning" sx={{ fontSize: 40, mr: 2 }} />
-                <Box>
-                  <Typography variant="h4" component="div">
-                    {myPendingAffectations.filter(a => a.status === 'pending').length}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    En attente
-                  </Typography>
-                </Box>
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-        <Grid item xs={12} md={3}>
-          <Card className="stat-card">
-            <CardContent>
-              <Box display="flex" alignItems="center">
-                <ApprovedIcon color="success" sx={{ fontSize: 40, mr: 2 }} />
-                <Box>
-                  <Typography variant="h4" component="div">
-                    {myPendingAffectations.filter(a => a.status === 'approved').length}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Approuvées
-                  </Typography>
-                </Box>
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-        <Grid item xs={12} md={3}>
-          <Card className="stat-card">
-            <CardContent>
-              <Box display="flex" alignItems="center">
-                <RejectedIcon color="error" sx={{ fontSize: 40, mr: 2 }} />
-                <Box>
-                  <Typography variant="h4" component="div">
-                    {myPendingAffectations.filter(a => a.status === 'rejected').length}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
+      {/* Status Tabs */}
+      <Card sx={{ mb: 3 }}>
+        <CardContent>
+          <Tabs 
+            value={activeTab} 
+            onChange={(e, newValue) => setActiveTab(newValue)}
+            variant="fullWidth"
+            sx={{ borderBottom: 1, borderColor: 'divider' }}
+          >
+            <Tab 
+              label={
+                <Badge badgeContent={getStatusCounts().pendingCount} color="warning">
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <PendingIcon />
+                    En Attente
+                  </Box>
+                </Badge>
+              } 
+              value="pending"
+            />
+            <Tab 
+              label={
+                <Badge badgeContent={getStatusCounts().approvedCount} color="success">
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <ApprovedIcon />
+                    Acceptées
+                  </Box>
+                </Badge>
+              } 
+              value="approved"
+            />
+            <Tab 
+              label={
+                <Badge badgeContent={getStatusCounts().rejectedCount} color="error">
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <RejectedIcon />
                     Rejetées
-                  </Typography>
-                </Box>
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-        <Grid item xs={12} md={3}>
-          <Card className="stat-card">
-            <CardContent>
-              <Box display="flex" alignItems="center">
-                <RoomIcon color="primary" sx={{ fontSize: 40, mr: 2 }} />
-                <Box>
-                  <Typography variant="h4" component="div">
-                    {new Set(myPendingAffectations.map(a => a.idSalle)).size}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Salles demandées
-                  </Typography>
-                </Box>
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
+                  </Box>
+                </Badge>
+              } 
+              value="rejected"
+            />
+          </Tabs>
+        </CardContent>
+      </Card>
 
       {/* Alerts */}
       {error && (
@@ -250,40 +271,42 @@ const UserPendingAffectations = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {myPendingAffectations.length === 0 ? (
+              {getFilteredAffectations().length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} align="center">
                     <Box py={4}>
                       <Typography variant="h6" color="text.secondary">
-                        📝 Aucune demande d'affectation
+                        📝 Aucune demande {activeTab === 'pending' ? 'en attente' : activeTab === 'approved' ? 'acceptée' : 'rejetée'}
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
-                        Vous n'avez pas encore fait de demande d'affectation
+                        {activeTab === 'pending' ? 'Vous n\'avez pas de demande d\'activité en attente d\'approbation' : 
+                         activeTab === 'approved' ? 'Vous n\'avez pas de demande acceptée' : 
+                         'Vous n\'avez pas de demande rejetée'}
                       </Typography>
                     </Box>
                   </TableCell>
                 </TableRow>
               ) : (
-                myPendingAffectations.map((affectation) => {
+                getFilteredAffectations().map((affectation) => {
                   const statusInfo = getStatusInfo(affectation.status);
                   return (
-                    <TableRow key={affectation.idaffectation} className="affectation-row">
+                    <TableRow key={affectation.id || affectation.idaffectation} className="affectation-row">
                       <TableCell>
                         <Box display="flex" alignItems="center">
                           <RoomIcon sx={{ mr: 1, color: 'secondary.main' }} />
                           <Box>
                             <Typography variant="body2" fontWeight="bold">
-                              {affectation.nomSalle}
+                              {affectation.salle?.nom || affectation.nomSalle || 'Salle non assignée'}
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
-                              Capacité: {affectation.capaciteSalle}
+                              Capacité: {affectation.salle?.capacite || affectation.capaciteSalle || 'N/A'}
                             </Typography>
                           </Box>
                         </Box>
                       </TableCell>
                       <TableCell>
                         <Chip
-                          label={affectation.typeactivite}
+                          label={affectation.typeAffectation || affectation.typeactivite || 'Activité'}
                           size="small"
                           color="primary"
                           variant="outlined"
@@ -294,17 +317,20 @@ const UserPendingAffectations = () => {
                           <EventIcon sx={{ mr: 1, color: 'info.main' }} />
                           <Box>
                             <Typography variant="body2">
-                              {formatDateTime(affectation.date, affectation.heuredebut)}
+                              {affectation.horaire?.heureDebut ? 
+                                formatDateTime(affectation.date, affectation.horaire.heureDebut) :
+                                affectation.date || 'Date non définie'
+                              }
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
-                              Fin: {affectation.heurefin}
+                              Fin: {affectation.horaire?.heureFin || affectation.heurefin || 'N/A'}
                             </Typography>
                           </Box>
                         </Box>
                       </TableCell>
                       <TableCell>
                         <Typography variant="body2">
-                          {formatRequestTime(affectation.requestTime)}
+                          {formatRequestTime(affectation.createdAt || affectation.requestTime)}
                         </Typography>
                       </TableCell>
                       <TableCell>
@@ -319,21 +345,21 @@ const UserPendingAffectations = () => {
                         </Box>
                       </TableCell>
                       <TableCell>
-                        {affectation.status === 'rejected' && affectation.rejectionReason && (
+                        {(affectation.status || '').toLowerCase() === 'rejected' && affectation.rejectionReason && (
                           <Tooltip title={affectation.rejectionReason} arrow>
                             <IconButton size="small" color="error">
                               <InfoIcon />
                             </IconButton>
                           </Tooltip>
                         )}
-                        {affectation.status === 'approved' && (
+                        {(affectation.status || '').toLowerCase() === 'approved' && (
                           <Tooltip title="Demande approuvée" arrow>
                             <IconButton size="small" color="success">
                               <ApprovedIcon />
                             </IconButton>
                           </Tooltip>
                         )}
-                        {affectation.status === 'pending' && (
+                        {(affectation.status || '').toLowerCase() === 'pending' && (
                           <Tooltip title="En attente d'approbation" arrow>
                             <IconButton size="small" color="warning">
                               <PendingIcon />

@@ -21,7 +21,6 @@ import { affectationSchema } from '../../utils/validation';
 import { useAuth } from '../../context/AuthContext';
 import affectationService from '../../services/affectationService';
 import HierarchicalSelector from './HierarchicalSelector';
-import SmartRecommendations from './SmartRecommendations';
 import './AffectationModal.css';
 
 const AffectationModal = ({
@@ -39,7 +38,6 @@ const AffectationModal = ({
   const [conflicts, setConflicts] = useState([]);
   const [submitError, setSubmitError] = useState('');
   const [selectedSalle, setSelectedSalle] = useState(null);
-  const [showSmartRecommendations, setShowSmartRecommendations] = useState(false);
   const [recommendations, setRecommendations] = useState([]);
 
   const {
@@ -113,7 +111,6 @@ const AffectationModal = ({
   const handleRoomSelected = (room) => {
     setValue('idSalle', room.roomId || room.id);
     setSelectedSalle(room);
-    setShowSmartRecommendations(false);
   };
 
   const handleTimeSlotSelected = (timeSlot) => {
@@ -167,17 +164,17 @@ const AffectationModal = ({
         heureFin: data.heureFin           // ✅ Même format que les recommandations IA
       };
       
-      // Ajouter les informations utilisateur si nécessaire pour l'approbation
-      if (user && !isAdmin) {
-        submitData.requesterId = user.id;
-        submitData.status = 'pending';
-        submitData.requestTime = new Date().toISOString();
-      } else if (user && isAdmin) {
-        // Admin affectations are automatically approved
-        submitData.status = 'approved';
-        submitData.approverId = user.id;
-        submitData.approvalTime = new Date().toISOString();
-      }
+      // Ajouter les informations utilisateur pour l'approbation
+      submitData.requesterId = user?.idUser || user?.id;
+      submitData.userRole = user?.role?.toUpperCase() || 'USER'; // Ensure role is uppercase
+      
+      // Debug log to see what's being sent
+      console.log('🔍 AffectationModal: User info being sent:', {
+        user: user,
+        requesterId: submitData.requesterId,
+        userRole: submitData.userRole,
+        isAdmin: isAdmin
+      });
       
 
 
@@ -219,10 +216,14 @@ const AffectationModal = ({
 
 
       // Créer l'affectation via le service
-
-      
       const createdAffectation = await affectationService.createAffectation(submitData);
 
+      // Show success message based on user role
+      if (isAdmin) {
+        alert('✅ Affectation créée et approuvée avec succès!');
+      } else {
+        alert('✅ Votre demande d\'affectation a été soumise pour approbation. Vous pouvez la suivre dans "Mes Demandes".');
+      }
 
       // Notifier le composant parent
       if (onAffectationCreated && createdAffectation) {
@@ -354,9 +355,12 @@ const AffectationModal = ({
             )}
           </Box>
         )}
-        {mode === 'create' && !isAdmin && (
+        {mode === 'create' && (
           <Typography variant="body2" color="text.secondary" mt={1}>
-            ℹ️ En tant qu'utilisateur, votre demande sera soumise à approbation
+            {isAdmin 
+              ? 'ℹ️ En tant qu\'administrateur, votre affectation sera créée et approuvée automatiquement'
+              : 'ℹ️ En tant qu\'utilisateur, votre demande sera soumise à approbation'
+            }
           </Typography>
         )}
       </DialogTitle>
@@ -407,42 +411,6 @@ const AffectationModal = ({
                 </Alert>
               )}
               
-              {/* Smart Recommendations */}
-              <Box sx={{ mt: 2 }}>
-                <Button
-                  variant="outlined"
-                  color="primary"
-                  size="small"
-                  onClick={() => setShowSmartRecommendations(!showSmartRecommendations)}
-                  sx={{ mb: 1 }}
-                >
-                  🤖 {showSmartRecommendations ? 'Masquer' : 'Afficher'} les recommandations IA
-                </Button>
-                
-                                            {showSmartRecommendations && (
-                              <SmartRecommendations
-                                requestData={{
-                                  date: watchedValues.date,
-                                  heureDebut: watchedValues.heureDebut,
-                                  heureFin: watchedValues.heureFin,
-                                  typeActivite: watchedValues.typeActivite,
-                                  capaciteRequise: selectedSalle?.capacite || 0,
-                                  descriptionActivite: watchedValues.typeActivite,
-                                  blocPrefere: selectedSalle?.blocNom || ''
-                                }}
-                                onRoomSelected={handleRoomSelected}
-                                onTimeSlotSelected={handleTimeSlotSelected}
-                                showConflictResolution={conflicts.length > 0}
-                                conflictData={conflicts.length > 0 ? {
-                                  date: watchedValues.date,
-                                  heureDebut: watchedValues.heureDebut,
-                                  heureFin: watchedValues.heureFin,
-                                  typeActivite: watchedValues.typeActivite,
-                                  conflicts: conflicts
-                                } : null}
-                              />
-                            )}
-              </Box>
             </Grid>
 
             {/* Section: Informations de l'activité */}
@@ -573,7 +541,7 @@ const AffectationModal = ({
           >
             {loading ? 'Enregistrement...' : (
               mode === 'create' 
-                ? (isAdmin ? 'Créer' : 'Soumettre pour approbation')
+                ? (isAdmin ? 'Créer et Approuver' : 'Soumettre pour Approbation')
                 : 'Modifier'
             )}
           </Button>
