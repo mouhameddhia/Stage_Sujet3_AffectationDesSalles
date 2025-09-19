@@ -6,9 +6,9 @@ Un système complet pour planifier, gérer et visualiser les affectations de sal
 L’application offre une interface intuitive qui permet aux utilisateurs de :
 
 -Réserver une salle pour un cours, un événement ou une réunion
--Visualiser les créneaux disponibles et occupés
+-Visualisation des créneaux disponibles et des emplois du temps.
 -Éviter les conflits grâce à une détection automatique
--Obtenir des recommandations intelligentes pour choisir la meilleure salle
+-Suggestions intelligentes de salles selon la disponibilité et la capacité. 
 
 
 ## ✨ Fonctionnalités Principales
