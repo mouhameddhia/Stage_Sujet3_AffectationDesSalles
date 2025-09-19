@@ -1,4 +1,4 @@
-package affectationsDesSalles.affectationDesSalles.model;
+package com.assignmentservice.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
@@ -25,9 +25,8 @@ public class Affectation {
     @Column(name = "typeactivite", columnDefinition = "TEXT")
     private String typeactivite;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "idsalle")
-    private Salle salle;
+    @Column(name = "idsalle")
+    private Long salleId;
     
     @Column(name = "status", nullable = false)
     private String status = "pending";
@@ -49,12 +48,12 @@ public class Affectation {
 
     public Affectation() {}
 
-    public Affectation(LocalDate date, LocalTime heuredebut, LocalTime heurefin, String typeactivite, Salle salle) {
+    public Affectation(LocalDate date, LocalTime heuredebut, LocalTime heurefin, String typeactivite, Long salleId) {
         this.date = date;
         this.heuredebut = heuredebut;
         this.heurefin = heurefin;
         this.typeactivite = typeactivite;
-        this.salle = salle;
+        this.salleId = salleId;
         this.status = "pending";
         this.requestTime = LocalDateTime.now();
     }
@@ -99,12 +98,12 @@ public class Affectation {
         this.typeactivite = typeactivite;
     }
 
-    public Salle getSalle() {
-        return salle;
+    public Long getSalleId() {
+        return salleId;
     }
 
-    public void setSalle(Salle salle) {
-        this.salle = salle;
+    public void setSalleId(Long salleId) {
+        this.salleId = salleId;
     }
     
     public String getStatus() {

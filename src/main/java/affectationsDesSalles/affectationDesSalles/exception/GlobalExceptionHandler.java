@@ -1,9 +1,8 @@
-package affectationsDesSalles.affectationDesSalles.exception;
+package com.assignmentservice.exception;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -67,12 +66,7 @@ public class GlobalExceptionHandler {
     /**
      * Gestion des erreurs d'accès refusé
      */
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Map<String, String>> handleAccessDeniedException(AccessDeniedException ex) {
-        Map<String, String> error = new HashMap<>();
-        error.put("message", "Accès refusé. Vous devez avoir le rôle ADMIN pour effectuer cette action.");
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
-    }
+    // Security removed: no AccessDenied handler needed
 
     /**
      * Gestion des erreurs génériques

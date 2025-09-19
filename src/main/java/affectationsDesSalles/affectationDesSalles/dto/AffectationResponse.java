@@ -1,4 +1,4 @@
-package affectationsDesSalles.affectationDesSalles.dto;
+package com.assignmentservice.dto;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

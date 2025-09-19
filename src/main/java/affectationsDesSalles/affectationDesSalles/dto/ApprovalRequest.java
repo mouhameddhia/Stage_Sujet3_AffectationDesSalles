@@ -1,4 +1,4 @@
-package affectationsDesSalles.affectationDesSalles.dto;
+package com.assignmentservice.dto;
 
 import jakarta.validation.constraints.NotNull;
 
@@ -10,6 +10,8 @@ public class ApprovalRequest {
     private String approverId; // ID of the admin approving/rejecting
     
     private String approvalTime; // Timestamp of approval/rejection
+    
+    private String rejectionReason; // Optional reason when rejecting
     
     public ApprovalRequest() {}
     
@@ -41,6 +43,14 @@ public class ApprovalRequest {
     
     public void setApprovalTime(String approvalTime) {
         this.approvalTime = approvalTime;
+    }
+    
+    public String getRejectionReason() {
+        return rejectionReason;
+    }
+    
+    public void setRejectionReason(String rejectionReason) {
+        this.rejectionReason = rejectionReason;
     }
     
     /**

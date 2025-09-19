@@ -1,10 +1,8 @@
-package affectationsDesSalles.affectationDesSalles.service;
+package com.assignmentservice.service;
 
-import affectationsDesSalles.affectationDesSalles.model.Affectation;
-import affectationsDesSalles.affectationDesSalles.model.Salle;
-import affectationsDesSalles.affectationDesSalles.exception.BadRequestException;
-import affectationsDesSalles.affectationDesSalles.repository.AffectationRepository;
-import affectationsDesSalles.affectationDesSalles.repository.SalleRepository;
+import com.assignmentservice.model.Affectation;
+import com.assignmentservice.exception.BadRequestException;
+import com.assignmentservice.repository.AffectationRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,11 +11,9 @@ import java.util.Optional;
 @Service
 public class AffectationServiceImpl implements AffectationService {
     private final AffectationRepository affectationRepository;
-    private final SalleRepository salleRepository;
 
-    public AffectationServiceImpl(AffectationRepository affectationRepository, SalleRepository salleRepository) {
+    public AffectationServiceImpl(AffectationRepository affectationRepository) {
         this.affectationRepository = affectationRepository;
-        this.salleRepository = salleRepository;
     }
 
     @Override
@@ -32,19 +28,10 @@ public class AffectationServiceImpl implements AffectationService {
 
     @Override
     public Affectation save(Affectation affectation) {
-        // 1) Validate that the salle exists
-        if (affectation.getSalle() == null || affectation.getSalle().getId() == null) {
+        if (affectation.getSalleId() == null) {
             throw new BadRequestException("L'ID de la salle est requis");
         }
 
-        Salle salle = salleRepository.findById(affectation.getSalle().getId())
-            .orElseThrow(() -> new BadRequestException("Salle non trouvée avec l'ID: " + affectation.getSalle().getId()));
-
-        // 2) Business rules
-        // 2.a) Type compatibility (currently no restriction per requirement)
-        // Salle type can be not compatible with affectation type -> it's ok (no check)
-
-        // 2.b) Time overlap check for same salle and date
         if (affectation.getDate() == null || affectation.getHeuredebut() == null || affectation.getHeurefin() == null) {
             throw new BadRequestException("La date, l'heure de début et l'heure de fin sont requis");
         }
@@ -54,7 +41,7 @@ public class AffectationServiceImpl implements AffectationService {
         }
 
         boolean conflictExists = !affectationRepository.findConflictingAffectations(
-            salle.getId(),
+            affectation.getSalleId(),
             affectation.getDate(),
             affectation.getHeuredebut(),
             affectation.getHeurefin(),
@@ -65,7 +52,6 @@ public class AffectationServiceImpl implements AffectationService {
             throw new BadRequestException("Conflit horaire détecté. La salle est déjà réservée pour ce créneau.");
         }
 
-        affectation.setSalle(salle);
         return affectationRepository.save(affectation);
     }
 
@@ -78,11 +64,8 @@ public class AffectationServiceImpl implements AffectationService {
                 existing.setHeurefin(affectation.getHeurefin());
                 existing.setTypeactivite(affectation.getTypeactivite());
                 
-                // Validate and update salle if provided
-                if (affectation.getSalle() != null) {
-                    Salle salle = salleRepository.findById(affectation.getSalle().getId())
-                        .orElseThrow(() -> new RuntimeException("Salle not found"));
-                    existing.setSalle(salle);
+                if (affectation.getSalleId() != null) {
+                    existing.setSalleId(affectation.getSalleId());
                 }
                 
                 return affectationRepository.save(existing);

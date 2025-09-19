@@ -1,6 +1,6 @@
-package affectationsDesSalles.affectationDesSalles.repository;
+package com.assignmentservice.repository;
 
-import affectationsDesSalles.affectationDesSalles.model.Affectation;
+import com.assignmentservice.model.Affectation;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,13 +14,13 @@ public interface AffectationRepository extends JpaRepository<Affectation, Intege
     /**
      * Trouve les affectations pour une salle donnée à une date donnée
      */
-    List<Affectation> findBySalle_IdAndDate(Long salleId, LocalDate date);
+    List<Affectation> findBySalleIdAndDate(Long salleId, LocalDate date);
     
     /**
      * Trouve les affectations qui ont des conflits horaires avec les paramètres donnés
      * (exclut l'affectation en cours de modification si idAffectation est fourni)
      */
-    @Query("SELECT a FROM Affectation a WHERE a.salle.id = :salleId " +
+    @Query("SELECT a FROM Affectation a WHERE a.salleId = :salleId " +
            "AND a.date = :date " +
            "AND ((a.heuredebut < :heureFin AND a.heurefin > :heureDebut) " +
            "OR (a.heuredebut >= :heureDebut AND a.heuredebut < :heureFin) " +
@@ -38,25 +38,25 @@ public interface AffectationRepository extends JpaRepository<Affectation, Intege
     /**
      * Trouve toutes les affectations avec les informations de salle
      */
-    @Query("SELECT a FROM Affectation a JOIN FETCH a.salle ORDER BY a.date, a.heuredebut")
-    List<Affectation> findAllWithSalle();
+    @Query("SELECT a FROM Affectation a ORDER BY a.date, a.heuredebut")
+    List<Affectation> findAllOrdered();
     
     /**
      * Trouve toutes les affectations approuvées avec les informations de salle
      */
-    @Query("SELECT a FROM Affectation a JOIN FETCH a.salle WHERE a.status = 'approved' ORDER BY a.date, a.heuredebut")
-    List<Affectation> findAllApprovedWithSalle();
+    @Query("SELECT a FROM Affectation a WHERE a.status = 'approved' ORDER BY a.date, a.heuredebut")
+    List<Affectation> findAllApprovedOrdered();
     
     /**
      * Trouve toutes les affectations en attente d'approbation
      */
-    @Query("SELECT a FROM Affectation a JOIN FETCH a.salle WHERE a.status = 'pending' ORDER BY a.requestTime")
-    List<Affectation> findAllPendingWithSalle();
+    @Query("SELECT a FROM Affectation a WHERE a.status = 'pending' ORDER BY a.requestTime")
+    List<Affectation> findAllPendingOrdered();
     
     /**
      * Trouve les affectations en attente d'approbation pour un utilisateur spécifique
      */
-    @Query("SELECT a FROM Affectation a JOIN FETCH a.salle WHERE a.status = 'pending' AND a.requesterId = :requesterId ORDER BY a.requestTime")
+    @Query("SELECT a FROM Affectation a WHERE a.status = 'pending' AND a.requesterId = :requesterId ORDER BY a.requestTime")
     List<Affectation> findPendingByRequesterId(@Param("requesterId") String requesterId);
     
     /**
@@ -70,7 +70,12 @@ public interface AffectationRepository extends JpaRepository<Affectation, Intege
     List<Affectation> findByRequesterIdAndStatus(String requesterId, String status);
     
     /**
+     * Trouve toutes les affectations d'un utilisateur spécifique
+     */
+    List<Affectation> findByRequesterId(String requesterId);
+    
+    /**
      * Vérifie l'existence d'au moins une affectation liée à une salle donnée
      */
-    boolean existsBySalle_Id(Long salleId);
+    boolean existsBySalleId(Long salleId);
 } 

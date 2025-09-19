@@ -1,4 +1,4 @@
-package affectationsDesSalles.affectationDesSalles.dto;
+package com.assignmentservice.dto;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
@@ -23,6 +23,12 @@ public class AffectationRequest {
     
     @NotNull(message = "L'ID de la salle est requis")
     private Long idSalle;
+
+    // Optional for standalone service without auth
+    private String requesterId;
+    
+    // User role from frontend
+    private String userRole;
 
     public AffectationRequest() {}
 
@@ -72,5 +78,21 @@ public class AffectationRequest {
 
     public void setIdSalle(Long idSalle) {
         this.idSalle = idSalle;
+    }
+
+    public String getRequesterId() {
+        return requesterId;
+    }
+
+    public void setRequesterId(String requesterId) {
+        this.requesterId = requesterId;
+    }
+    
+    public String getUserRole() {
+        return userRole;
+    }
+    
+    public void setUserRole(String userRole) {
+        this.userRole = userRole;
     }
 } 

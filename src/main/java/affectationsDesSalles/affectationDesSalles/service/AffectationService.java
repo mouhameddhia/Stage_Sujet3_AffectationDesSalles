@@ -1,6 +1,6 @@
-package affectationsDesSalles.affectationDesSalles.service;
+package com.assignmentservice.service;
 
-import affectationsDesSalles.affectationDesSalles.model.Affectation;
+import com.assignmentservice.model.Affectation;
 
 import java.util.List;
 import java.util.Optional;

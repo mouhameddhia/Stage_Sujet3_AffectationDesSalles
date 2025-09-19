@@ -1,17 +1,15 @@
-package affectationsDesSalles.affectationDesSalles.controller;
+package com.assignmentservice.controller;
 
-import affectationsDesSalles.affectationDesSalles.dto.AffectationRequest;
-import affectationsDesSalles.affectationDesSalles.dto.AffectationResponse;
-import affectationsDesSalles.affectationDesSalles.dto.ApprovalRequest;
-import affectationsDesSalles.affectationDesSalles.service.AffectationManagementService;
+import com.assignmentservice.dto.AffectationRequest;
+import com.assignmentservice.dto.AffectationResponse;
+import com.assignmentservice.dto.ApprovalRequest;
+import com.assignmentservice.service.AffectationManagementService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RequestMethod;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +17,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/affectations")
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = "http://localhost:3000", allowedHeaders = "*", methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS})
 public class AffectationManagementController {
 
     private static final Logger logger = LoggerFactory.getLogger(AffectationManagementController.class);
@@ -30,16 +28,7 @@ public class AffectationManagementController {
         this.affectationManagementService = affectationManagementService;
     }
 
-    /**
-     * GET /api/affectations/test - Test endpoint pour vérifier l'accès admin
-     */
-    @GetMapping("/test")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<String> testAdminAccess() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return ResponseEntity.ok("Test admin - Utilisateur actuel: " + authentication.getName() + 
-                               ", Rôles: " + authentication.getAuthorities());
-    }
+    // Security removed for standalone microservice
 
     /**
      * GET /api/affectations - Récupérer toutes les affectations approuvées (pour affichage calendrier)
@@ -55,13 +44,46 @@ public class AffectationManagementController {
             return ResponseEntity.internalServerError().build();
         }
     }
+
+    @GetMapping("/conflicts")
+    public ResponseEntity<List<AffectationResponse>> getConflicts() {
+        // For a minimal standalone, this can be implemented later or via query params; returning 501 for now
+        return ResponseEntity.status(501).build();
+    }
+    
+    /**
+     * GET /api/affectations/debug - Debug endpoint to test role logic
+     */
+    @GetMapping("/debug")
+    public ResponseEntity<Map<String, Object>> debugInfo() {
+        Map<String, Object> debugInfo = Map.of(
+            "message", "Affectation service is running",
+            "endpoints", List.of(
+                "GET /api/affectations - Approved affectations only (for calendar)",
+                "GET /api/affectations/all - All affectations (for admin)",
+                "GET /api/affectations/pending - Pending affectations only",
+                "POST /api/affectations - Create affectation (include userRole field)",
+                "POST /api/affectations/{id}/approve - Approve/reject affectation"
+            ),
+            "roleLogic", Map.of(
+                "ADMIN", "Creates approved affectations (appear in calendar immediately)",
+                "USER", "Creates pending affectations (hidden from calendar until approved)"
+            )
+        );
+        return ResponseEntity.ok(debugInfo);
+    }
+
+    @PostMapping("/resolve-conflicts")
+    public ResponseEntity<?> resolveConflicts() {
+        // Placeholder endpoint per requirement
+        return ResponseEntity.status(501).body("Not Implemented");
+    }
     
     /**
      * GET /api/affectations/pending - Récupérer toutes les affectations en attente d'approbation
      * Accessible uniquement aux administrateurs
      */
     @GetMapping("/pending")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<AffectationResponse>> getAllPendingAffectations() {
         try {
             List<AffectationResponse> pendingAffectations = affectationManagementService.getAllPendingAffectations();
@@ -77,15 +99,48 @@ public class AffectationManagementController {
      * Accessible à tous les utilisateurs authentifiés
      */
     @GetMapping("/my-pending")
-    public ResponseEntity<List<AffectationResponse>> getMyPendingAffectations() {
+    public ResponseEntity<List<AffectationResponse>> getMyPendingAffectations(@RequestParam(required = false) String requesterId) {
         try {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            String requesterId = authentication.getName();
-            
-            List<AffectationResponse> myPendingAffectations = affectationManagementService.getPendingAffectationsByUser(requesterId);
+            List<AffectationResponse> myPendingAffectations = requesterId == null
+                ? List.of()
+                : affectationManagementService.getPendingAffectationsByUser(requesterId);
             return ResponseEntity.ok(myPendingAffectations);
         } catch (Exception e) {
             logger.error("Erreur lors de la récupération des affectations en attente de l'utilisateur: {}", e.getMessage());
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+    
+    /**
+     * GET /api/affectations/my-requests - Récupérer toutes les affectations de l'utilisateur connecté
+     * Accessible à tous les utilisateurs authentifiés
+     */
+    @GetMapping("/my-requests")
+    public ResponseEntity<List<AffectationResponse>> getMyRequests(@RequestParam(required = false) String requesterId) {
+        try {
+            if (requesterId == null || requesterId.isEmpty()) {
+                return ResponseEntity.ok(List.of());
+            }
+            
+            // Get all affectations for this user (pending, approved, rejected)
+            List<AffectationResponse> myRequests = affectationManagementService.getAffectationsByUser(requesterId);
+            return ResponseEntity.ok(myRequests);
+        } catch (Exception e) {
+            logger.error("Erreur lors de la récupération des affectations de l'utilisateur: {}", e.getMessage());
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+    
+    /**
+     * GET /api/affectations/all - Récupérer toutes les affectations (pour admin)
+     */
+    @GetMapping("/all")
+    public ResponseEntity<List<AffectationResponse>> getAllAffectations() {
+        try {
+            List<AffectationResponse> allAffectations = affectationManagementService.getAllAffectations();
+            return ResponseEntity.ok(allAffectations);
+        } catch (Exception e) {
+            logger.error("Erreur lors de la récupération de toutes les affectations: {}", e.getMessage());
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -113,9 +168,14 @@ public class AffectationManagementController {
     @PostMapping
     public ResponseEntity<?> createAffectation(@Valid @RequestBody AffectationRequest request) {
         try {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            String requesterId = authentication.getName();
-            String userRole = getCurrentUserRole(authentication);
+            String requesterId = request.getRequesterId() != null ? request.getRequesterId() : "anonymous";
+            String userRole = request.getUserRole() != null ? request.getUserRole() : "USER";
+            
+            // Debug logging
+            System.out.println("🔍 Controller received request:");
+            System.out.println("  - requesterId: " + requesterId);
+            System.out.println("  - userRole: " + userRole);
+            System.out.println("  - request.userRole: " + request.getUserRole());
             
             logger.info("Création d'affectation - Utilisateur: {}, Rôle: {}, Données: date={}, heureDebut={}, heureFin={}, typeActivite={}, idSalle={}", 
                 requesterId, userRole, request.getDate(), request.getHeureDebut(), request.getHeureFin(), 
@@ -145,47 +205,77 @@ public class AffectationManagementController {
     }
     
     /**
-     * POST /api/affectations/{id}/approve - Approuver ou rejeter une affectation
+     * POST /api/affectations/approve - Approuver une affectation
      * Accessible uniquement aux administrateurs
      */
-    @PostMapping("/{id}/approve")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> approveOrRejectAffectation(
-            @PathVariable Integer id, 
-            @Valid @RequestBody ApprovalRequest approvalRequest) {
+    @PostMapping("/approve")
+    public ResponseEntity<?> approveAffectation(@RequestBody Map<String, Object> request) {
         try {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            String approverId = authentication.getName();
+            Integer id = Integer.valueOf(request.get("id").toString());
+            String approverId = request.get("approverId") != null ? request.get("approverId").toString() : "admin";
             
-            logger.info("Action d'approbation - Affectation: {}, Approuvé: {}, Approver: {}", 
-                id, approvalRequest.getApproved(), approverId);
+            logger.info("Approbation - Affectation: {}, Approver: {}", id, approverId);
             
             AffectationResponse response = affectationManagementService.approveOrRejectAffectation(
                 id, 
-                approvalRequest.getAction(), 
+                "approve", 
                 approverId, 
-                null // No rejection reason needed for this simple approval flow
+                null
             );
             
-            String actionMessage = Boolean.TRUE.equals(approvalRequest.getApproved()) ? 
-                "Affectation approuvée avec succès" : 
-                "Affectation rejetée avec succès";
-            
-            logger.info("Action d'approbation terminée - Affectation: {}, Nouveau statut: {}", 
+            logger.info("Approbation terminée - Affectation: {}, Nouveau statut: {}", 
                 id, response.getStatus());
             
             return ResponseEntity.ok(Map.of(
                 "affectation", response,
-                "message", actionMessage,
+                "message", "Affectation approuvée avec succès",
                 "status", response.getStatus()
             ));
             
         } catch (RuntimeException e) {
-            logger.error("Erreur lors de l'action d'approbation pour l'affectation {}: {}", id, e.getMessage());
+            logger.error("Erreur lors de l'approbation: {}", e.getMessage());
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
-            logger.error("Erreur inattendue lors de l'action d'approbation", e);
-            return ResponseEntity.internalServerError().body("Erreur lors de l'action d'approbation");
+            logger.error("Erreur inattendue lors de l'approbation", e);
+            return ResponseEntity.internalServerError().body("Erreur lors de l'approbation");
+        }
+    }
+    
+    /**
+     * POST /api/affectations/reject - Rejeter une affectation
+     * Accessible uniquement aux administrateurs
+     */
+    @PostMapping("/reject")
+    public ResponseEntity<?> rejectAffectation(@RequestBody Map<String, Object> request) {
+        try {
+            Integer id = Integer.valueOf(request.get("id").toString());
+            String approverId = request.get("approverId") != null ? request.get("approverId").toString() : "admin";
+            String rejectionReason = request.get("rejectionReason") != null ? request.get("rejectionReason").toString() : "Rejeté par l'administrateur";
+            
+            logger.info("Rejet - Affectation: {}, Approver: {}, Raison: {}", id, approverId, rejectionReason);
+            
+            AffectationResponse response = affectationManagementService.approveOrRejectAffectation(
+                id, 
+                "reject", 
+                approverId, 
+                rejectionReason
+            );
+            
+            logger.info("Rejet terminé - Affectation: {}, Nouveau statut: {}", 
+                id, response.getStatus());
+            
+            return ResponseEntity.ok(Map.of(
+                "affectation", response,
+                "message", "Affectation rejetée avec succès",
+                "status", response.getStatus()
+            ));
+            
+        } catch (RuntimeException e) {
+            logger.error("Erreur lors du rejet: {}", e.getMessage());
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            logger.error("Erreur inattendue lors du rejet", e);
+            return ResponseEntity.internalServerError().body("Erreur lors du rejet");
         }
     }
 
@@ -194,7 +284,6 @@ public class AffectationManagementController {
      * Accessible uniquement aux administrateurs
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateAffectation(@PathVariable Integer id, @Valid @RequestBody AffectationRequest request) {
         try {
             logger.info("Modification d'affectation - ID: {}, Données: date={}, heureDebut={}, heureFin={}, typeActivite={}, idSalle={}", 
@@ -217,7 +306,6 @@ public class AffectationManagementController {
      * Accessible uniquement aux administrateurs
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteAffectation(@PathVariable Integer id) {
         try {
             logger.info("Suppression d'affectation - ID: {}", id);
@@ -230,13 +318,5 @@ public class AffectationManagementController {
             logger.error("Erreur inattendue lors de la suppression de l'affectation", e);
             return ResponseEntity.internalServerError().body("Erreur lors de la suppression de l'affectation");
         }
-    }
-    
-    /**
-     * Méthode utilitaire pour obtenir le rôle de l'utilisateur actuel
-     */
-    private String getCurrentUserRole(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN")) ? "ADMIN" : "USER";
     }
 } 

@@ -1,11 +1,9 @@
-package affectationsDesSalles.affectationDesSalles.service;
+package com.assignmentservice.service;
 
-import affectationsDesSalles.affectationDesSalles.dto.AffectationRequest;
-import affectationsDesSalles.affectationDesSalles.dto.AffectationResponse;
-import affectationsDesSalles.affectationDesSalles.model.Affectation;
-import affectationsDesSalles.affectationDesSalles.model.Salle;
-import affectationsDesSalles.affectationDesSalles.repository.AffectationRepository;
-import affectationsDesSalles.affectationDesSalles.repository.SalleRepository;
+import com.assignmentservice.dto.AffectationRequest;
+import com.assignmentservice.dto.AffectationResponse;
+import com.assignmentservice.model.Affectation;
+import com.assignmentservice.repository.AffectationRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -19,18 +17,26 @@ import java.util.stream.Collectors;
 public class AffectationManagementService {
 
     private final AffectationRepository affectationRepository;
-    private final SalleRepository salleRepository;
 
-    public AffectationManagementService(AffectationRepository affectationRepository, SalleRepository salleRepository) {
+    public AffectationManagementService(AffectationRepository affectationRepository) {
         this.affectationRepository = affectationRepository;
-        this.salleRepository = salleRepository;
     }
 
     /**
      * Récupère toutes les affectations approuvées avec les informations de salle
      */
     public List<AffectationResponse> getAllApprovedAffectations() {
-        return affectationRepository.findAllApprovedWithSalle()
+        return affectationRepository.findAllApprovedOrdered()
+                .stream()
+                .map(this::convertToResponse)
+                .collect(Collectors.toList());
+    }
+    
+    /**
+     * Récupère toutes les affectations (pour admin)
+     */
+    public List<AffectationResponse> getAllAffectations() {
+        return affectationRepository.findAllOrdered()
                 .stream()
                 .map(this::convertToResponse)
                 .collect(Collectors.toList());
@@ -40,7 +46,7 @@ public class AffectationManagementService {
      * Récupère toutes les affectations en attente d'approbation (pour les admins)
      */
     public List<AffectationResponse> getAllPendingAffectations() {
-        return affectationRepository.findAllPendingWithSalle()
+        return affectationRepository.findAllPendingOrdered()
                 .stream()
                 .map(this::convertToResponse)
                 .collect(Collectors.toList());
@@ -51,6 +57,16 @@ public class AffectationManagementService {
      */
     public List<AffectationResponse> getPendingAffectationsByUser(String requesterId) {
         return affectationRepository.findPendingByRequesterId(requesterId)
+                .stream()
+                .map(this::convertToResponse)
+                .collect(Collectors.toList());
+    }
+    
+    /**
+     * Récupère toutes les affectations d'un utilisateur spécifique (tous statuts)
+     */
+    public List<AffectationResponse> getAffectationsByUser(String requesterId) {
+        return affectationRepository.findByRequesterId(requesterId)
                 .stream()
                 .map(this::convertToResponse)
                 .collect(Collectors.toList());
@@ -68,15 +84,18 @@ public class AffectationManagementService {
      * Crée une nouvelle affectation avec validation des conflits
      */
     public AffectationResponse createAffectation(AffectationRequest request, String requesterId, String userRole) {
+        // Debug logging
+        System.out.println("🔍 Backend received request:");
+        System.out.println("  - requesterId: " + requesterId);
+        System.out.println("  - userRole: " + userRole);
+        System.out.println("  - request.userRole: " + request.getUserRole());
+        
         // Validation des données
         validateAffectationRequest(request);
-        
-        // Vérification de l'existence de la salle
-        Salle salle = salleRepository.findById(request.getIdSalle())
-                .orElseThrow(() -> new RuntimeException("Salle non trouvée avec l'ID: " + request.getIdSalle()));
-        
+
         // Déterminer le statut initial basé sur le rôle
         String initialStatus = "ADMIN".equals(userRole) ? "approved" : "pending";
+        System.out.println("🔍 Setting initial status to: " + initialStatus);
         
         // Vérification des conflits horaires seulement pour les affectations approuvées
         if ("approved".equals(initialStatus)) {
@@ -99,18 +118,22 @@ public class AffectationManagementService {
         affectation.setHeuredebut(request.getHeureDebut());
         affectation.setHeurefin(request.getHeureFin());
         affectation.setTypeactivite(request.getTypeActivite());
-        affectation.setSalle(salle);
+        affectation.setSalleId(request.getIdSalle());
         affectation.setStatus(initialStatus);
         affectation.setRequesterId(requesterId);
         affectation.setRequestTime(LocalDateTime.now());
         
-        // Si c'est un admin, marquer comme approuvé
+        // Si c'est un admin, marquer comme approuvé immédiatement
         if ("ADMIN".equals(userRole)) {
             affectation.setApproverId(requesterId);
             affectation.setApprovalTime(LocalDateTime.now());
+            System.out.println("✅ Admin affectation - setting to approved");
+        } else {
+            System.out.println("⏳ User affectation - setting to pending");
         }
         
         Affectation savedAffectation = affectationRepository.save(affectation);
+        System.out.println("💾 Saved affectation with status: " + savedAffectation.getStatus());
         return convertToResponse(savedAffectation);
     }
     
@@ -129,7 +152,7 @@ public class AffectationManagementService {
         if ("approve".equals(action)) {
             // Vérifier les conflits avant d'approuver
             List<Affectation> conflicts = affectationRepository.findConflictingAffectations(
-                    affectation.getSalle().getId(),
+                    affectation.getSalleId(),
                     affectation.getDate(),
                     affectation.getHeuredebut(),
                     affectation.getHeurefin(),
@@ -148,7 +171,7 @@ public class AffectationManagementService {
             affectation.setStatus("rejected");
             affectation.setApproverId(approverId);
             affectation.setApprovalTime(LocalDateTime.now());
-            // Note: rejectionReason is not used in this simplified flow
+            affectation.setRejectionReason(rejectionReason);
             
         } else {
             throw new RuntimeException("Action invalide. Utilisez 'approve' ou 'reject'");
@@ -169,10 +192,6 @@ public class AffectationManagementService {
         Affectation existingAffectation = affectationRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Affectation non trouvée avec l'ID: " + id));
         
-        // Vérification de l'existence de la salle
-        Salle salle = salleRepository.findById(request.getIdSalle())
-                .orElseThrow(() -> new RuntimeException("Salle non trouvée avec l'ID: " + request.getIdSalle()));
-        
         // Vérification des conflits horaires (en excluant l'affectation en cours de modification)
         List<Affectation> conflicts = affectationRepository.findConflictingAffectations(
                 request.getIdSalle(),
@@ -191,7 +210,7 @@ public class AffectationManagementService {
         existingAffectation.setHeuredebut(request.getHeureDebut());
         existingAffectation.setHeurefin(request.getHeureFin());
         existingAffectation.setTypeactivite(request.getTypeActivite());
-        existingAffectation.setSalle(salle);
+        existingAffectation.setSalleId(request.getIdSalle());
         
         Affectation savedAffectation = affectationRepository.save(existingAffectation);
         return convertToResponse(savedAffectation);
@@ -251,10 +270,10 @@ public class AffectationManagementService {
                 affectation.getHeuredebut(),
                 affectation.getHeurefin(),
                 affectation.getTypeactivite(),
-                affectation.getSalle().getId(),
-                affectation.getSalle().getNom(),
-                affectation.getSalle().getType(),
-                affectation.getSalle().getCapacite(),
+                affectation.getSalleId(),
+                null,
+                null,
+                null,
                 affectation.getStatus(),
                 affectation.getRequesterId(),
                 affectation.getRequestTime(),
