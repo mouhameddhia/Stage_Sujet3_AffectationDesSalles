@@ -1,0 +1,558 @@
+{
+	"info": {
+		"_postman_id": "room-service-api-collection",
+		"name": "Room Service API",
+		"description": "Complete API testing collection for the Room Service Microservice",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "BLOC (Buildings)",
+			"item": [
+				{
+					"name": "Get All Buildings",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/blocs",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"blocs"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Building by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/blocs/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"blocs",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create New Building",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nom\": \"Bloc D\"\n}"
+						},
+						"url": {
+							"raw": "{{api_base}}/blocs",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"blocs"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Building",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nom\": \"Bloc A - Updated\"\n}"
+						},
+						"url": {
+							"raw": "{{api_base}}/blocs/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"blocs",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Building",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/blocs/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"blocs",
+								"1"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "ÉTAGE (Floors)",
+			"item": [
+				{
+					"name": "Get All Floors",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/etages",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"etages"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Floor by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/etages/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"etages",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Floors by Building ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/etages/bloc/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"etages",
+								"bloc",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Floors by Building Name",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/etages/bloc-nom/Bloc A",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"etages",
+								"bloc-nom",
+								"Bloc A"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create New Floor",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"numero\": \"3\",\n  \"blocId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{api_base}}/etages",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"etages"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Floor",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"numero\": \"1 - Updated\",\n  \"blocId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{api_base}}/etages/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"etages",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Floor",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/etages/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"etages",
+								"1"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "SALLE (Rooms)",
+			"item": [
+				{
+					"name": "Get All Rooms with Hierarchy",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/salles",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"salles"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Room by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/salles/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"salles",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Rooms Without Floor Assignment",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/salles/without-etage",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"salles",
+								"without-etage"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Rooms by Building ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/salles/bloc/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"salles",
+								"bloc",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Rooms by Building Name",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/salles/bloc-nom/Bloc A",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"salles",
+								"bloc-nom",
+								"Bloc A"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Rooms by Floor ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/salles/etage/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"salles",
+								"etage",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Rooms by Building and Floor",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/salles/bloc/Bloc A/etage/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"salles",
+								"bloc",
+								"Bloc A",
+								"etage",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create New Room",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nom\": \"Salle A103\",\n  \"capacite\": 35,\n  \"type\": \"Salle de cours\",\n  \"etageId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{api_base}}/salles",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"salles"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Room",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nom\": \"Salle A101 - Updated\",\n  \"capacite\": 40,\n  \"type\": \"Amphithéâtre\",\n  \"etageId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{api_base}}/salles/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"salles",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Room",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/salles/1",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"salles",
+								"1"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Validation Tests",
+			"item": [
+				{
+					"name": "Create Building - Empty Name (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nom\": \"\"\n}"
+						},
+						"url": {
+							"raw": "{{api_base}}/blocs",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"blocs"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Room - Negative Capacity (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nom\": \"Invalid Room\",\n  \"capacite\": -10,\n  \"type\": \"Test\",\n  \"etageId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{api_base}}/salles",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"salles"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Non-existent Resource (404)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{api_base}}/blocs/999",
+							"host": [
+								"{{api_base}}"
+							],
+							"path": [
+								"blocs",
+								"999"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "api_base",
+			"value": "http://localhost:8082/api"
+		}
+	]
+}
